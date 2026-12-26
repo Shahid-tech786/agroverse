@@ -8,6 +8,8 @@ import '../styles/farmer-dashboard.css';
 import { FarmerIrrigation } from './FarmerIrrigation';
 import { FarmerTraceability } from './FarmerTraceability';
 import { FarmerBuyerDiscovery } from './FarmerBuyerDiscovery';
+import { BusinessBuyerDashboard } from './buyer/BuyerDashboard';
+import { ConsumerWorkspace } from './consumer/ConsumerDashboard';
 
 type CropStatus = 'PLANNED' | 'GROWING' | 'HARVESTED';
 interface Crop { id: string; farmId: string; zoneId: string | null; name: string; variety: string | null; plantedAt: string | null; expectedHarvest: string | null; status: CropStatus }
@@ -211,11 +213,9 @@ function EntityDialog({ kind, farms, item, parentId, onClose, onSave }: { kind: 
 function Field({ label, name, type = 'text', required = false, defaultValue, placeholder, maxLength, min, step }: { label: string; name: string; type?: string; required?: boolean; defaultValue?: string | number; placeholder?: string; maxLength?: number; min?: string; step?: string }) { return <label className="fd-field"><span>{label}{required && <i> *</i>}</span><input name={name} type={type} required={required} defaultValue={defaultValue} placeholder={placeholder} maxLength={maxLength} min={min} step={step} /></label>; }
 
 export function BuyerDashboard() {
-  const { user, logout } = useAuth();
-  return <SimpleDashboard role="Business Buyer" name={user?.fullName || 'Buyer'} email={user?.email || ''} onLogout={() => void logout()} />;
+  return <BusinessBuyerDashboard />;
 }
 export function ConsumerDashboard() {
-  const { user, logout } = useAuth();
-  return <SimpleDashboard role="Consumer" name={user?.fullName || 'Consumer'} email={user?.email || ''} onLogout={() => void logout()} />;
+  return <ConsumerWorkspace />;
 }
 function SimpleDashboard({ role, name, email, onLogout }: { role: string; name: string; email: string; onLogout: () => void }) { return <div className="min-h-screen bg-stone-50"><header className="border-b border-stone-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4"><BrandLogo /><div className="flex items-center gap-4"><span className="text-sm font-medium text-stone-700">{name}</span><button onClick={onLogout} className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700"><LogOut className="h-3.5 w-3.5" /> Sign out</button></div></div></header><main className="mx-auto max-w-6xl px-4 py-8"><div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm"><h1 className="text-2xl font-bold text-stone-900">{role} Dashboard</h1><p className="mt-1 text-sm text-stone-600">Authenticated as <b>{email}</b></p><p className="mt-5 text-sm text-stone-600">Your {role.toLowerCase()} workspace is ready.</p></div></main></div>; }

@@ -1,16 +1,115 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { MapPin, QrCode, Sprout } from 'lucide-react';
-import { apiFetch } from '../api/client';
-import { BrandLogo } from '../components/BrandLogo';
+import { ArrowLeft, ArrowRight, Calendar, MapPin, QrCode, Sprout } from 'lucide-react';
+import { guestApi, type PublicFarmDetail } from '../api/guestApi';
+import { GuestLayout } from './guest/GuestLayout';
 
-interface PublicFarm { farmId: string; name: string; location: string[]; batches: { batchId: string; cropName: string; plantedAt: string | null; expectedHarvest: string | null; actualHarvest: string | null; quantity: number | null; quantityUnit: string | null; status: string; notes: string | null }[] }
+const fmtDate = (value: string | null) =>
+  value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value)) : 'Information not publicly available';
+
 export function PublicFarmTraceability() {
   const { farmPublicId = '' } = useParams();
-  const [farm, setFarm] = useState<PublicFarm | null>(null);
+  const [farm, setFarm] = useState<PublicFarmDetail | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  useEffect(() => { apiFetch<{ farm: PublicFarm }>(`/api/public/farms/${encodeURIComponent(farmPublicId)}`).then((data) => setFarm(data.farm)).catch((err: unknown) => setError(err instanceof Error ? err.message : 'This public farm record is unavailable.')).finally(() => setLoading(false)); }, [farmPublicId]);
-  const date = (value: string | null) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value)) : 'Not provided';
-  return <main style={{ minHeight: '100vh', background: '#f7f6f0', color: '#183d2d' }}><header style={{ padding: '16px max(20px, calc((100% - 960px) / 2))', background: '#fffefa', borderBottom: '1px solid #e8e2d7' }}><BrandLogo /></header><div style={{ maxWidth: 960, margin: '0 auto', padding: '48px 20px' }}><span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', color: '#66804e' }}><QrCode size={17} /> PUBLIC FARM TRACEABILITY</span>{loading ? <p>Loading approved farm information…</p> : error || !farm ? <section><h1>Farm page unavailable</h1><p>{error || 'This public farm record is unavailable.'}</p><Link to="/">Return to AGROVERSE</Link></section> : <><h1 style={{ fontSize: 'clamp(32px, 6vw, 54px)', margin: '16px 0 8px' }}>{farm.name}</h1><p><strong>Farm ID:</strong> {farm.farmId}</p>{farm.location.length > 0 && <p style={{ display: 'flex', gap: 8, alignItems: 'center' }}><MapPin size={17} />{farm.location.join(', ')}</p>}<section style={{ marginTop: 36 }}><h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Sprout size={22} /> Approved crop batches</h2>{farm.batches.length ? <div style={{ display: 'grid', gap: 14 }}>{farm.batches.map((batch) => <article key={batch.batchId} style={{ background: '#fffefa', border: '1px solid #e8e2d7', borderRadius: 14, padding: 20 }}><h3 style={{ margin: '0 0 8px' }}>{batch.cropName}</h3><p><strong>Batch ID:</strong> {batch.batchId} · <strong>Status:</strong> {batch.status.toLowerCase()}</p><p>Planted {date(batch.plantedAt)} · {batch.actualHarvest ? `Harvested ${date(batch.actualHarvest)}` : `Expected harvest ${date(batch.expectedHarvest)}`}</p>{batch.quantity != null && <p>Quantity: {batch.quantity} {batch.quantityUnit || 'units'}</p>}{batch.notes && <p>{batch.notes}</p>}</article>)}</div> : <p>No crop batches have been approved for public display yet.</p>}</section><p style={{ marginTop: 36, color: '#64736a' }}>This page shows information the farm owner approved for public viewing.</p></>}</div></main>;
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    guestApi
+      .getFarmByPublicId(farmPublicId)
+      .then((data) => {
+        if (active) setFarm(data.farm);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : 'This public farm record is unavailable.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [farmPublicId]);
+
+  return (
+    <GuestLayout>
+      <Link to="/explore/farms" className="gp-btn gp-btn--secondary" style={{ marginBottom: 18 }}>
+        <ArrowLeft size={14} aria-hidden="true" /> Public Farm Directory
+      </Link>
+
+      {loading ? (
+        <div className="gp-empty"><p>Loading approved farm information…</p></div>
+      ) : error || !farm ? (
+        <div className="gp-empty" role="alert">
+          <h1 style={{ marginTop: 0 }}>Farm page unavailable</h1>
+          <p>{error || 'This public farm record is unavailable.'}</p>
+          <Link to="/explore/traceability" className="gp-btn gp-btn--primary" style={{ marginTop: 12 }}>
+            Try another QR ID
+          </Link>
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gap: 24 }}>
+          <section className="gp-panel">
+            <span className="gp-kicker"><QrCode size={14} aria-hidden="true" /> Public Farm Traceability</span>
+            <h1 className="gp-title" style={{ marginBottom: 8 }}>{farm.name}</h1>
+            <p style={{ margin: '0 0 6px' }}><strong>Farm ID:</strong> {farm.farmId}</p>
+            <p style={{ display: 'flex', gap: 8, alignItems: 'center', margin: 0, color: '#4f6459' }}>
+              <MapPin size={16} aria-hidden="true" />
+              {farm.location.length > 0 ? farm.location.join(', ') : 'Information not publicly available.'}
+            </p>
+          </section>
+
+          <section>
+            <h2 style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+              <Sprout size={22} aria-hidden="true" /> Approved crop batches
+            </h2>
+            {farm.batches.length > 0 ? (
+              <div className="gp-grid">
+                {farm.batches.map((batch) => (
+                  <article key={batch.batchId} className="gp-card">
+                    <div className="gp-card__meta">
+                      <span className="gp-badge">{batch.status}</span>
+                      <span className="gp-badge gp-badge--muted">{batch.batchId}</span>
+                    </div>
+                    <h3>{batch.cropName}</h3>
+                    <p style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Calendar size={14} aria-hidden="true" />
+                      Planted: {fmtDate(batch.plantedAt)}
+                    </p>
+                    <p>
+                      {batch.actualHarvest
+                        ? `Harvested: ${fmtDate(batch.actualHarvest)}`
+                        : `Expected harvest: ${fmtDate(batch.expectedHarvest)}`}
+                    </p>
+                    <p>
+                      <strong>Quantity:</strong>{' '}
+                      {batch.quantity != null ? `${batch.quantity} ${batch.quantityUnit || 'units'}` : 'Information not publicly available'}
+                    </p>
+                    {batch.notes && <p>{batch.notes}</p>}
+                    <Link
+                      to={`/explore/batches/${encodeURIComponent(batch.batchId)}`}
+                      className="gp-btn gp-btn--secondary"
+                      style={{ marginTop: 'auto', justifyContent: 'center' }}
+                    >
+                      View Journey Timeline <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="gp-empty">
+                <p>No crop batches have been approved for public display yet.</p>
+              </div>
+            )}
+          </section>
+
+          <p style={{ color: '#64736a', fontSize: 13 }}>
+            This page shows only information the farm owner explicitly approved for public viewing.
+          </p>
+        </div>
+      )}
+    </GuestLayout>
+  );
 }

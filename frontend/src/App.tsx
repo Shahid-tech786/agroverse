@@ -7,6 +7,11 @@ import { OnboardingPage } from './pages/OnboardingPage';
 import { BuyerDashboard, ConsumerDashboard, FarmerDashboard } from './pages/Dashboards';
 import { GuestExplorePage } from './pages/GuestExplorePage';
 import { PublicFarmTraceability } from './pages/PublicFarmTraceability';
+import { GuestFarmsPage } from './pages/guest/GuestFarmsPage';
+import { GuestProducePage } from './pages/guest/GuestProducePage';
+import { GuestQrTraceabilityPage } from './pages/guest/GuestQrTraceabilityPage';
+import { GuestBatchDetailsPage } from './pages/guest/GuestBatchDetailsPage';
+import { GuestAboutPage } from './pages/guest/GuestAboutPage';
 
 export function App() {
   return (
@@ -15,6 +20,11 @@ export function App() {
         <Routes>
           <Route path="/" element={<WelcomePage />} />
           <Route path="/explore" element={<GuestExplorePage />} />
+          <Route path="/explore/farms" element={<GuestFarmsPage />} />
+          <Route path="/explore/produce" element={<GuestProducePage />} />
+          <Route path="/explore/traceability" element={<GuestQrTraceabilityPage />} />
+          <Route path="/explore/batches/:batchId" element={<GuestBatchDetailsPage />} />
+          <Route path="/explore/about" element={<GuestAboutPage />} />
           <Route path="/traceability/:farmPublicId" element={<PublicFarmTraceability />} />
 
           {/* Farmer Portal */}

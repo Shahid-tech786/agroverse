@@ -9,6 +9,9 @@ import { env } from './config/env.js';
 import { authRouter } from './routes/auth.routes.js';
 import { portalRouter } from './routes/portal.routes.js';
 import { irrigationRouter } from './routes/irrigation.routes.js';
+import { guestRouter } from './routes/guest.routes.js';
+import { buyerRouter } from './routes/buyer.routes.js';
+import { consumerRouter } from './routes/consumer.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -29,6 +32,9 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/public', guestRouter);
+  app.use('/api/buyer', buyerRouter);
+  app.use('/api/consumer', consumerRouter);
   app.use('/api', irrigationRouter);
   app.use('/api', portalRouter);
 
